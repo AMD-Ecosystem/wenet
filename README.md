@@ -120,17 +120,22 @@ pip install -e .[torch-npu]
 
 <details><summary><b>For AMD GPU (ROCm) users:</b></summary>
 
-- Install the ROCm builds of torch and torchaudio (Linux). The wheels bring
-  the ROCm runtime with them, so only the AMD GPU driver is needed:
+- Install the ROCm 10.2 builds of torch and torchaudio (Linux). The wheels
+  bring the ROCm runtime with them, so only the AMD GPU driver is needed.
+  They are built for Python 3.12 to 3.14, so create the conda env above with
+  `python=3.12`. `device-gfx942` installs the GPU kernels for AMD Instinct
+  MI300; replace `gfx942` with your GPU's LLVM target, e.g. `gfx1100` for
+  Radeon RX 7900 XTX (see the
+  [GPU specifications](https://rocm.docs.amd.com/en/latest/reference/gpu-specs.html)):
 
 ``` sh
-pip install torch==2.8.0+rocm6.4 torchaudio==2.8.0+rocm6.4 --index-url https://download.pytorch.org/whl/rocm6.4
+pip install "torch[device-gfx942]==2.15.0+rocm10.2.0" torchaudio==2.11.1+rocm10.2.0 --index-url https://stable.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple
 ```
 
 - Install the other python packages with these commands instead of
   `pip install -r requirements.txt` below. `openai-whisper==20231117` asks for
-  the CUDA `triton` package on Linux, which pip would install over ROCm's
-  Triton, so it is installed without its dependencies. It is built from
+  `triton<3` on Linux, for which pip would replace the ROCm torch and Triton
+  with CUDA builds, so it is installed without its dependencies. It is built from
   source by a `setup.py` that imports `pkg_resources`, which setuptools 82
   removed, so an older setuptools is installed first:
 
@@ -149,12 +154,12 @@ pip install more-itertools numba tiktoken
   [k2](https://k2-fsa.github.io/k2/installation/from_source.html).
 - `wenet/bin/export_onnx_gpu.py` and `wenet/bin/recognize_onnx_gpu.py` use
   onnxruntime's MIGraphX execution provider on ROCm. `onnxruntime-migraphx`
-  1.27.1 is built for ROCm 7.2.4 and must share one HIP runtime with torch
-  (next to the rocm6.4 wheels above it falls back to the CPU), so for these
-  scripts [install ROCm 7.2.4](https://rocm.docs.amd.com/projects/install-on-linux/en/docs-7.2.4/)
-  (its `rocm` package includes MIGraphX) and use the torch and torchaudio
-  wheels built for it. `onnxruntime-migraphx` 1.27.1 needs Python 3.11 or
-  newer, so create the conda env with `python=3.11` for these scripts:
+  1.27.1 is built for ROCm 7.2.4 and must share one HIP runtime with torch,
+  so for these scripts [install ROCm 7.2.4](https://rocm.docs.amd.com/projects/install-on-linux/en/docs-7.2.4/)
+  (its `rocm` package includes MIGraphX) and use, in a separate conda env,
+  the torch and torchaudio wheels built for it in place of the ROCm 10.2
+  wheels above, then the other packages as above. `onnxruntime-migraphx`
+  1.27.1 needs Python 3.11 or newer, so create that env with `python=3.11`:
 
 ``` sh
 pip install torch==2.8.0+rocm7.2.4.lw.gitd618db82 torchaudio==2.8.0+rocm7.2.4.git6e1c7fe9 -f https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2.4/
