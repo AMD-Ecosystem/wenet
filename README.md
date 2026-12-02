@@ -122,8 +122,8 @@ pip install -e .[torch-npu]
 
 - Install the ROCm 10.2 builds of torch and torchaudio (Linux). The wheels
   bring the ROCm runtime with them, so only the AMD GPU driver is needed.
-  They are built for Python 3.12 to 3.14, so create the conda env above with
-  `python=3.12`. `device-gfx942` installs the GPU kernels for AMD Instinct
+  They are built for Python 3.11 to 3.14, so create the conda env above with
+  `python=3.11`. `device-gfx942` installs the GPU kernels for AMD Instinct
   MI300; replace `gfx942` with your GPU's LLVM target, e.g. `gfx1100` for
   Radeon RX 7900 XTX (see the
   [GPU specifications](https://rocm.docs.amd.com/en/latest/reference/gpu-specs.html)):
@@ -149,8 +149,11 @@ pip install more-itertools numba tiktoken
 
 - ROCm builds of PyTorch keep the `cuda` device name, so `--device cuda`,
   `--gpu` and the `nccl` backend (RCCL on ROCm) work unchanged.
-- torchaudio's ROCm builds have no GPU kernel for `rnnt_loss`; train
-  transducer models with `enable_k2: true` in `model_conf` and a ROCm build of
+- With the ROCm 10.2 wheels above, transducer models train on the GPU with
+  the default loss (`enable_k2: false`, torchaudio's `rnnt_loss`). The
+  torchaudio builds for ROCm 6.4 and 7.2.4, including the one in the ONNX env
+  below, have no GPU kernel for `rnnt_loss`; with those, train transducer
+  models with `enable_k2: true` in `model_conf` and a ROCm build of
   [k2](https://k2-fsa.github.io/k2/installation/from_source.html).
 - `wenet/bin/export_onnx_gpu.py` and `wenet/bin/recognize_onnx_gpu.py` use
   onnxruntime's MIGraphX execution provider on ROCm. `onnxruntime-migraphx`
