@@ -118,6 +118,48 @@ pip install -e .[torch-npu]
 
 </details>
 
+<details><summary><b>For AMD GPU (ROCm) users:</b></summary>
+
+- Install the ROCm 10.2 builds of torch and torchaudio (Linux). The wheels
+  bring the ROCm runtime with them, so only the AMD GPU driver is needed.
+  They are built for Python 3.11 to 3.14, so create the conda env above with
+  `python=3.11`. `device-gfx942` installs the GPU kernels for AMD Instinct
+  MI300; replace `gfx942` with your GPU's LLVM target, e.g. `gfx1100` for
+  Radeon RX 7900 XTX (see the
+  [GPU specifications](https://rocm.docs.amd.com/en/latest/reference/gpu-specs.html)):
+
+``` sh
+pip install "torch[device-gfx942]==2.15.0+rocm10.2.0" torchaudio==2.11.1+rocm10.2.0 --index-url https://stable.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple
+```
+
+- Install the other python packages with these commands instead of
+  `pip install -r requirements.txt` below. `openai-whisper==20231117` asks for
+  `triton<3` on Linux, for which pip would replace the ROCm torch and Triton
+  with CUDA builds, so it is installed without its dependencies. It is built from
+  source by a `setup.py` that imports `pkg_resources`, which setuptools 82
+  removed, so an older setuptools is installed first:
+
+``` sh
+grep -v openai-whisper requirements.txt > /tmp/requirements-rocm.txt
+pip install -r /tmp/requirements-rocm.txt
+pip install "setuptools<82"
+pip install --no-deps --no-build-isolation openai-whisper==20231117
+pip install more-itertools numba tiktoken
+```
+
+- ROCm builds of PyTorch keep the `cuda` device name, so `--device cuda`,
+  `--gpu` and the `nccl` backend (RCCL on ROCm) work unchanged. Transducer
+  models train on the GPU with the default loss (`enable_k2: false`,
+  torchaudio's `rnnt_loss`).
+- To build the C++ runtime for an AMD GPU, see
+  [runtime/libtorch](runtime/libtorch/README.md).
+- `wenet/bin/export_onnx_gpu.py`, `wenet/bin/recognize_onnx_gpu.py`
+  (onnxruntime's CUDA execution provider) and the Triton Inference Server
+  deployment in `runtime/gpu` (TensorRT, FasterTransformer, CUDA decoders)
+  are not yet supported on AMD GPUs.
+
+</details>
+
 - Install other python packages
 
 ``` sh
